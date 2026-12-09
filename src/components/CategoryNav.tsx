@@ -39,12 +39,18 @@ export default function CategoryNav({
   selected: string
 }) {
   return (
-    <nav aria-label="Casino categories" className="mb-6">
-      {/* WRAPS rather than scrolling sideways. The mockup's row is
-          `flex-wrap`, and with seven categories plus their counts a single
-          scrolling line on a phone hides most of the set behind a gesture with
-          no affordance saying so. */}
-      <ul className="flex flex-wrap gap-1.5" role="list">
+    <nav aria-label="Casino categories" className="no-scrollbar -mx-4 mb-6 overflow-x-auto px-4">
+      {/* ONE ROW of EQUAL chips from `sm`, like winpalack.
+
+          The grid is `w-max` with `1fr` tracks, so every track resolves to the
+          WIDEST label's width and no chip is narrower than its neighbour —
+          content-sized chips read as a row of unequal buttons rather than one
+          set of filters, and that is what this used to be. The row scrolls
+          sideways inside its own track when it is wider than the page.
+
+          Below `sm` the chips stack one per row at the column's full width: a
+          half-width track at phone width cannot hold the longest label. */}
+      <ul className="grid grid-cols-1 gap-1.5 sm:w-max sm:auto-cols-[1fr] sm:grid-flow-col sm:grid-cols-none" role="list">
         {categories.map((c) => {
           const active = c.slug === selected
           return (
@@ -52,7 +58,7 @@ export default function CategoryNav({
               <Link
                 href={`/categories/${c.slug}`}
                 aria-current={active ? 'page' : undefined}
-                className={`tab flex min-h-12 items-center gap-2.5 whitespace-nowrap px-4 text-[15px] font-semibold ${
+                className={`tab flex min-h-12 w-full items-center justify-center gap-2.5 whitespace-nowrap px-4 text-[15px] font-semibold ${
                   active ? 'tab-on' : ''
                 }`}
               >
