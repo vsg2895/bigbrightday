@@ -68,12 +68,12 @@ export default function BonusGroups({ sections }: { sections: BonusSection[] }) 
               <span aria-hidden className={`h-3.5 w-3.5 flex-none rounded-full ${DOT_TONE[i % DOT_TONE.length]}`} />
               <span className="[overflow-wrap:anywhere]">{section.name}</span>
               <span className="sr-only">
-                {' '}— {section.offers_count} {section.offers_count === 1 ? COPY.bonusCategory.countOne : COPY.bonusCategory.countMany}
+                {' '}— showing {section.offers.length} of {section.offers_count} {section.offers_count === 1 ? COPY.bonusCategory.countOne : COPY.bonusCategory.countMany}
               </span>
               {/* `font-sans` is load-bearing: this span is INSIDE the h3, so
                   without it the digit inherits Syne at 800 with -0.02em
                   tracking, which at 14px sets two numerals almost touching. */}
-              <span aria-hidden className="font-sans text-[14px] font-bold text-muted tabular-nums">{section.offers_count}</span>
+              <span aria-hidden className="font-sans text-[14px] font-bold text-muted tabular-nums">{section.offers.length} of {section.offers_count}</span>
             </h3>
             <Link
               href={`/bonuses/${section.slug}`}

@@ -79,7 +79,7 @@ export default function Logo({
         <span className={`font-display text-[22px] sm:text-[25px] ${onDark ? 'text-paper' : 'text-ink'}`}>
           bigbright<i className={`not-italic ${onDark ? 'text-night-accent' : 'text-brand'}`}>day</i>
         </span>
-        <span className={`mt-[7px] text-[11.5px] font-semibold tracking-[0.06em] ${onDark ? 'text-night-faint' : 'text-muted'} ${taglineClassName}`.trim()}>
+        <span aria-hidden className={`mt-[7px] text-[11.5px] font-semibold tracking-[0.06em] ${onDark ? 'text-night-faint' : 'text-muted'} ${taglineClassName}`.trim()}>
           {tagline}
         </span>
         {/* The link's name is its visible text plus this — no aria-label that
