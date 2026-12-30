@@ -4,17 +4,20 @@ import Link from 'next/link'
 /**
  * Branded 404.
  *
- * Next returns the correct 404 status either way, but the default page is a
- * dead end: no navigation, no internal links. That wastes the crawl and loses
- * the visitor. `noindex, follow` is the right pair here — the page itself must
- * never be indexed, while the links on it should still pass crawl signal.
+ * Next returns the correct status either way, but the default page is a dead
+ * end: no navigation, no internal links. `noindex, follow` is the right pair —
+ * the page itself must never be indexed, while the links on it still pass
+ * crawl signal.
+ *
+ * NOT THE SAME THING AS A 410. An old casino URL is handled in `proxy.ts` and
+ * answers 410 Gone with its own body, because those pages are not missing —
+ * they are deliberately removed. This page is for a URL that was never here.
  */
 export const metadata: Metadata = {
   title: 'Page not found',
   robots: { index: false, follow: true },
-  // Cleared, not inherited: the root layout's defaults are the HOMEPAGE's
-  // canonical, og:url and share card, so every 404 declared itself a copy of
-  // the home page. A missing URL has no canonical and nothing to share.
+  // Cleared, not inherited: the root layout's defaults are the HOME page's
+  // canonical and share card, so every 404 would declare itself a copy of it.
   alternates: { canonical: null },
   openGraph: null,
   twitter: null,
@@ -22,39 +25,27 @@ export const metadata: Metadata = {
 
 const LINKS = [
   { href: '/', label: 'Home' },
-  { href: '/casinos', label: 'Casinos' },
-  { href: '/categories', label: 'Categories' },
-  { href: '/special-offers', label: 'Special Offers' },
+  { href: '/events', label: 'Upcoming events' },
+  { href: '/contact', label: 'Plan an event' },
 ]
 
 export default function NotFound() {
   return (
-    <main className="px-4 py-24">
-      <div className="mx-auto max-w-[680px] text-center">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-dark">
-          404
+    <section className="band bg-[linear-gradient(#ffc31a,#ffe07a)] min-h-[60vh]">
+      <div className="wrap max-w-[62ch] text-center">
+        <p className="font-semibold">404</p>
+        <h1 className="mt-3 text-[clamp(32px,4.4vw,46px)]">We could not find that page</h1>
+        <p className="mx-auto mt-4 text-[19px]">
+          It may have moved, or the link may be wrong. Here is where most people are going.
         </p>
-        <h1 className="font-display mt-4 text-3xl font-bold text-ink sm:text-4xl">
-          We couldn&rsquo;t find that page
-        </h1>
-        <p className="mt-2 max-w-[680px] text-[17px] text-ink-soft">
-          The page may have moved or no longer exists. Try one of these instead:
-        </p>
-        <nav aria-label="Helpful links" className="mt-8">
-          <ul className="flex flex-wrap justify-center gap-3" role="list">
-            {LINKS.map(({ href, label }) => (
-              <li key={href}>
-                <Link
-                  href={href}
-                  className="inline-flex min-h-11 items-center rounded-full border border-line-soft px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-ink"
-                >
-                  {label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <ul className="mt-6 flex list-none flex-wrap justify-center gap-4 p-0">
+          {LINKS.map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} className="btn">{l.label}</Link>
+            </li>
+          ))}
+        </ul>
       </div>
-    </main>
+    </section>
   )
 }

@@ -14,11 +14,11 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: SITE_NAME,
     short_name: SITE_NAME,
-    description: `${SITE_NAME} — casinos ranked on how clearly they write their bonus terms.`,
+    description: `${SITE_NAME} — public events, weddings, company days and private parties.`,
     start_url: '/',
     display: 'browser',
-    background_color: '#fbf8f1',
-    theme_color: '#12204a',
+    background_color: '#fff1bf',
+    theme_color: '#ffc31a',
     icons: [
       { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' },
       { src: '/apple-icon', sizes: '180x180', type: 'image/png' },

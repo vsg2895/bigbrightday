@@ -1,289 +1,94 @@
-import type {
-  Organization,
-  Review,
-  BreadcrumbList,
-  ItemList,
-  WebPage,
-  WebSite,
-  WithContext, FAQPage } from 'schema-dts'
-import type { CasinoWithAttachment } from '@shared/types/casino'
-import type { SocialLink } from '@shared/types/socialLink'
-import { SITE_URL } from '../config'
-
-const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME ?? ''
-const SITE_DESCRIPTION =
-  process.env.NEXT_PUBLIC_SITE_DESCRIPTION ??
-  `${SITE_NAME} scores every casino on bonus fairness, payout reliability and support quality — hand-checked, and re-checked every month.`
-
 /**
- * Stable @id for the publisher node.
+ * Structured data and share metadata for Big Bright Day.
  *
- * Every schema block that needs to name the publisher references this instead of
- * repeating the Organization inline. One canonical node per entity is what lets
- * Google merge the graph rather than reading each page as a separate publisher.
+ * ── `Event` IS ONLY EMITTED WHEN IT IS TRUE ────────────────────────────────
+ *
+ * schema.org requires a location on an Event, and this company announces dates
+ * before it books rooms — "venue to be confirmed" is a real state the design
+ * names. So the API decides (`has_structured_data`) and this file obeys: a
+ * date with no venue, a draft or a cancelled event gets NO Event block rather
+ * than one naming a place that does not exist. Marking up something untrue is
+ * worse for a site than marking up nothing.
+ *
+ * A cancelled event is excluded too. The correct markup for one is
+ * `eventStatus: EventCancelled`, which is worth adding when there is a
+ * cancellation flow; a plain `Event` would tell search engines to come.
  */
+import type { Event as SchemaEvent, Organization, WebSite, WithContext } from 'schema-dts'
+import { SITE_URL } from '@/lib/config'
+import { COMPANY, COPY } from '@/constants/copy'
+import type { BbdEvent } from '@shared/types/bigbrightday'
+
 export const ORGANIZATION_ID = `${SITE_URL}/#organization`
 export const WEBSITE_ID = `${SITE_URL}/#website`
 
-/**
- * The publisher node, emitted once site-wide from the root layout.
- *
- * `sameAs` is populated from the site's configured social profiles — the same
- * links already rendered in the footer — which is how a search engine connects
- * this domain to those accounts and consolidates entity signals.
- *
- * No `logo` yet, deliberately: Google only accepts .jpg/.png/.gif for an
- * Organization logo, and these sites currently ship an SVG mark. Adding it would
- * fail Rich Results validation rather than help. It goes in with the raster
- * icon set.
- */
-export function buildOrganizationSchema(socialLinks: SocialLink[] = []): WithContext<Organization> {
-  const profiles = socialLinks
-    .map((link) => link.url)
-    .filter((url): url is string => typeof url === 'string' && url.trim() !== '')
+export const SHARE_IMAGE_ALT = 'Big Bright Day — event organisers'
+export const SHARE_IMAGES = [
+  { url: '/icon.svg', width: 512, height: 512, alt: SHARE_IMAGE_ALT },
+]
 
+/**
+ * The company itself.
+ *
+ * `legalName` and the address are emitted ONLY when they are known. An
+ * Organization block asserting a legal name nobody has given is a claim about
+ * a real business, and the brief forbids inventing one — so the optional
+ * fields are spread in conditionally rather than filled with placeholders.
+ */
+export function buildOrganizationSchema(): WithContext<Organization> {
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     '@id': ORGANIZATION_ID,
-    name: SITE_NAME,
+    name: COPY.brand,
     url: SITE_URL,
-    description: SITE_DESCRIPTION,
-    ...(profiles.length > 0 ? { sameAs: profiles } : {}),
+    description:
+      'Big Bright Day plans public events, weddings, company days and private parties.',
+    ...(COMPANY.legalName ? { legalName: COMPANY.legalName } : {}),
+    ...(COMPANY.address
+      ? { address: { '@type': 'PostalAddress' as const, streetAddress: COMPANY.address } }
+      : {}),
+    ...(COMPANY.email ? { email: COMPANY.email } : {}),
   }
 }
 
-/**
- * The WebSite node, emitted once site-wide alongside the Organization.
- *
- * NOTE — no `potentialAction`/SearchAction. Google's sitelinks-searchbox markup
- * requires a search endpoint that actually resolves; none of these sites has
- * one, and declaring a target that 404s fails validation. It belongs here the
- * day a /search route exists, and not before.
- */
 export function buildWebSiteSchema(): WithContext<WebSite> {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     '@id': WEBSITE_ID,
-    name: SITE_NAME,
     url: SITE_URL,
-    description: SITE_DESCRIPTION,
-    inLanguage: 'en',
+    name: COPY.brand,
     publisher: { '@id': ORGANIZATION_ID },
   }
 }
 
-/**
- * A per-page WebPage node tying the page to the site graph.
- *
- * Pass the breadcrumb's @id when the page renders one, so the two are linked
- * instead of floating as unrelated blocks.
- */
-export function buildWebPageSchema(params: {
-  name: string
-  url: string
-  description?: string
-  breadcrumbId?: string
-  /** ISO-8601. Freshness is a strong citation signal for answer engines. */
-  dateModified?: string
-  /**
-   * A WebPage subtype, when the page IS one. AboutPage and ContactPage are the
-   * types schema.org defines for a site's who-we-are and how-to-reach-us pages —
-   * the trust pages a reader (and a quality rater) looks for on an affiliate.
-   */
-  type?: 'WebPage' | 'AboutPage' | 'ContactPage'
-}): WithContext<WebPage> {
-  return {
-    '@context': 'https://schema.org',
-    '@type': params.type ?? 'WebPage',
-    '@id': `${params.url}#webpage`,
-    name: params.name,
-    url: params.url,
-    ...(params.description ? { description: params.description } : {}),
-    inLanguage: 'en',
-    ...(params.dateModified ? { dateModified: params.dateModified } : {}),
-    isPartOf: { '@id': WEBSITE_ID },
-    ...(params.breadcrumbId ? { breadcrumb: { '@id': params.breadcrumbId } } : {}),
-  }
-}
-
-/** HTML from the CMS as one line of plain text for a JSON-LD string, or null. */
-function plainText(html: string | null | undefined): string | null {
-  if (!html) return null
-  const text = html
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#0?39;|&apos;/g, "'")
-    // Last, so "&amp;lt;" ends as the text "&lt;", not as "<".
-    .replace(/&amp;/g, '&')
-    .replace(/\s+/g, ' ')
-    .trim()
-  return text === '' ? null : text
-}
-
-export function buildCasinoReviewSchema(casino: CasinoWithAttachment): WithContext<Review> {
-  const reviewBody = plainText(casino.description)
+/** An `Event` block, or `null` when the data does not support one. */
+export function buildEventSchema(event: BbdEvent): WithContext<SchemaEvent> | null {
+  if (!event.has_structured_data || event.venue === null) return null
 
   return {
     '@context': 'https://schema.org',
-    '@type': 'Review',
-    name: `${casino.name} Review`,
-    // When the editorial verdict was last revised. Answer engines weight recency
-    // heavily when choosing which source to quote.
-    ...(casino.updated_at ? { dateModified: casino.updated_at } : {}),
-    // PLAIN TEXT. `description` is stored as HTML, and the raw `<p>` tags were
-    // going out inside the JSON-LD string.
-    ...(reviewBody ? { reviewBody } : {}),
-    /*
-     * The casino by NAME only.
-     *
-     * No `url`: the only one we hold is the affiliate tracking link, which is
-     * not the operator's address — it identified the business as a redirect.
-     *
-     * No `aggregateRating`: there are no visitor ratings behind it. One built
-     * from the editor's single score presents one opinion as aggregated user
-     * ratings — what Google's review-snippet guidelines rule out, and a
-     * manual-action pattern. The editor's score is stated once, below.
-     */
-    itemReviewed: {
-      '@type': 'Organization',
-      name: casino.name,
-    },
-    /*
-     * A rating ONLY when the editor set one. `rating` defaults to 0, so 0 means
-     * "not scored yet" — markup claiming a 0/5 verdict would be fabricated.
-     * Without it the Review stays valid; it just earns no stars.
-     */
-    ...(casino.rating > 0
-      ? {
-          reviewRating: {
-            '@type': 'Rating' as const,
-            ratingValue: casino.rating,
-            bestRating: 5,
-            worstRating: 0,
-          },
-        }
-      : {}),
-    author: { '@type': 'Organization', name: SITE_NAME },
-    publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
-  }
-}
-
-export function buildItemListSchema(
-  name: string,
-  url: string,
-  items: Array<{ position: number; name: string; url: string }>,
-): WithContext<ItemList> {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'ItemList',
-    name,
-    url,
-    itemListElement: items.map((item) => ({
-      '@type': 'ListItem',
-      position: item.position,
-      name: item.name,
-      url: item.url,
-    })),
-  }
-}
-
-/** Stable @id for a page's breadcrumb node, so WebPage can reference it. */
-export function breadcrumbIdFor(pageUrl: string): string {
-  return `${pageUrl}#breadcrumb`
-}
-
-export function buildBreadcrumbSchema(
-  crumbs: Array<{ name: string; url: string }>,
-  pageUrl?: string,
-): WithContext<BreadcrumbList> {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    // Given a page URL the node becomes addressable, which is what lets the
-    // page's WebPage node point at it instead of the two sitting side by side
-    // as unrelated blocks.
-    ...(pageUrl ? { '@id': breadcrumbIdFor(pageUrl) } : {}),
-    itemListElement: crumbs.map((crumb, index) => ({
-      '@type': 'ListItem',
-      position: index + 1,
-      name: crumb.name,
-      item: crumb.url,
-    })),
+    '@type': 'Event',
+    name: event.title,
+    startDate: event.starts_at,
+    url: `${SITE_URL}/events/${event.slug}`,
+    eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    location: { '@type': 'Place', name: event.venue, address: event.venue },
+    organizer: { '@id': ORGANIZATION_ID },
+    ...(event.description ? { description: event.description } : {}),
+    ...(event.image_url ? { image: event.image_url } : {}),
   }
 }
 
 /**
- * Serialise schema nodes as ONE JSON-LD document, in the canonical `@graph` form.
+ * JSON-LD as a string for `dangerouslySetInnerHTML`.
  *
- * Why not just JSON.stringify an array of nodes (what this used to do): a
- * top-level array has no `@context` of its own, so any consumer that reads
- * `parsed["@context"]` — schema validators, SEO browser extensions, some
- * crawlers — gets `undefined` and throws. That surfaced as a real runtime error
- * in the browser: `undefined is not an object (evaluating 'r["@context"].toLowerCase')`.
- *
- * `{ "@context": ..., "@graph": [...] }` is the documented way to put several
- * linked entities in one script tag: the context is declared once at the top and
- * each node keeps its `@id`, so the entity graph is unchanged for Google while
- * naive consumers stop breaking.
- *
- * Also escapes `<` so a stray "</script>" inside any string can never break out
- * of the tag — previously done in the layout but not on the page emitters.
+ * `<` is escaped so a stray `</script>` inside any field cannot close the
+ * block and turn stored text into markup. That is the whole reason this
+ * helper exists rather than `JSON.stringify` at each call site.
  */
 export function jsonLdScript(nodes: unknown): string {
-  const list = (Array.isArray(nodes) ? nodes : [nodes]).filter(
-    (node): node is Record<string, unknown> => typeof node === 'object' && node !== null,
-  )
-
-  const graph = list.map((node) => {
-    // `@context` belongs on the document, not on each node inside `@graph`.
-    const copy: Record<string, unknown> = { ...node }
-    delete copy['@context']
-    return copy
-  })
-
-  return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')
+  return JSON.stringify(nodes).replace(/</g, '\\u003c')
 }
-
-/**
- * FAQPage — the highest-leverage schema for answer engines, which lift explicit
- * question/answer pairs far more readily than prose.
- *
- * Google requires the same Q&A to be VISIBLE on the page; emitting it in markup
- * only is a guidelines violation. The caller therefore renders `FAQ_ITEMS` and
- * passes the same array here, so the two can never drift apart.
- */
-export function buildFaqSchema(
-  url: string,
-  items: ReadonlyArray<{ question: string; answer: string }>,
-): WithContext<FAQPage> {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    '@id': `${url}#faq`,
-    mainEntity: items.map((item) => ({
-      '@type': 'Question',
-      name: item.question,
-      acceptedAnswer: { '@type': 'Answer', text: item.answer },
-    })),
-  }
-}
-
-/**
- * The site's share card — app/opengraph-image.tsx — as `openGraph.images`.
- *
- * Next merges metadata SHALLOWLY: a page that sets `openGraph` replaces the
- * layout's whole object, and the generated card went with it. Only the home
- * page (the card's own segment) was shared with an image; every other page
- * went out as a large-image card with nothing in it. So every `openGraph`
- * restates this, unless the page has a truthful image of its own.
- *
- * The alt lives here, not in opengraph-image.tsx, which imports it: importing
- * that file instead would pull next/og into every page's metadata.
- */
-export const SHARE_IMAGE_ALT = 'Big Bright Day — Bright Casinos, Clear Bonuses'
-export const SHARE_IMAGES = [{ url: '/opengraph-image', width: 1200, height: 630, alt: SHARE_IMAGE_ALT }]

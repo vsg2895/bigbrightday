@@ -8,7 +8,7 @@ import { usePathname } from 'next/navigation'
  *
  * Next 16 keeps the scroll position on navigation "as long as the Page is
  * visible in the viewport" (docs: Link → scroll). A link low on a page — the
- * footer's Bonuses and Casinos categories above all — therefore opened a short
+ * footer's legal links above all — therefore opened a short
  * destination page scrolled to its end, because the bottom of the new page was
  * still in view.
  *

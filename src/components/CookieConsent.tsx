@@ -114,73 +114,62 @@ export function openCookieSettings(): void {
 }
 
 export default function CookieConsent() {
-  const visible = useSyncExternalStore(subscribe, shouldShow, shouldShowServer)
+  /*
+   * THE MECHANISM ABOVE IS UNCHANGED — the store, the GPC opt-out, the
+   * versioned record and the `openCookieSettings()` hook all behave exactly
+   * as they did. Only the MARKUP was rewritten on 2026-12-30: it was built
+   * from the casino theme's tokens (`bg-paper`, `text-ink-soft`, `btn-or`),
+   * none of which exist in this site's four-colour palette, so the banner
+   * rendered unstyled.
+   *
+   * It stays SHORT: one line plus two buttons, with what is collected in a
+   * <details>. A banner running five lines of prose covers a third of a phone
+   * screen and is scrolled past rather than read.
+   */
+  const show = useSyncExternalStore(subscribe, shouldShow, shouldShowServer)
 
-  if (!visible) return null
+  if (!show) return null
 
   return (
     <div
       role="dialog"
-      aria-modal="false"
       aria-labelledby="cookie-consent-title"
       aria-describedby="cookie-consent-desc"
-      className="fixed inset-x-0 bottom-0 z-50 p-1.5 sm:p-2"
+      className="fixed inset-x-0 bottom-0 z-50 p-2"
     >
-      <div className="mx-auto max-w-md rounded-[28px] border-[1.5px] border-line bg-paper p-2.5 shadow-[0_24px_60px_-20px_rgba(18,32,74,0.35)] sm:flex sm:items-center sm:gap-3">
+      <div className="mx-auto max-w-md rounded-2xl border-2 border-[var(--color-ink)] bg-white p-3 shadow-[0_24px_60px_-20px_rgba(42,23,71,.35)] sm:flex sm:items-center sm:gap-3">
         <div className="min-w-0">
-          {/* SHORT BY DEFAULT — and nothing is withheld by it.
-              The whole disclosure is still in the HTML, one tap away in the
-              <details> below: what is recorded when a bonus page is opened,
-              what it is for, and the right to object or have it deleted. It
-              used to run as four or five lines of prose inside the banner,
-              which on a phone covered a third of the screen and was scrolled
-              past rather than read — a notice nobody finishes is not consent.
-              AS SMALL AS IT GOES, on every screen as well as short: max-w-md,
-              p-2.5, 12px title, 11px body, a 28px disclosure row and a 32px
-              button row, so on a phone it is a thin band along the bottom edge
-              rather than a third of the page. 32px and 28px ARE THE FLOOR —
-              still over the 24px WCAG 2.5.8 minimum, already well under the
-              44px these started at. Anything smaller stops being tappable, so
-              shrink the words into the <details> instead, never these.
-              The heading is a <b> INSIDE the description, not a row of its
-              own — it keeps id="cookie-consent-title", so aria-labelledby
-              still names it, and the banner loses a whole line.
-              A site that adds an analytics tag must say so here, in its Cookie
-              Policy (admin → Legal identity → Analytics provider) and gate the
-              tag on consent. */}
-          <p id="cookie-consent-desc" className="text-[11px] leading-snug text-ink-soft">
-            <b id="cookie-consent-title" className="font-bold text-ink">We value your privacy.</b>{' '}
-            One essential cookie remembers your choice. No advertising cookies.{' '}
-            <Link href="/cookie-policy" className="font-semibold text-brand-dark underline hover:text-brand-dark">
-              Cookie Policy
-            </Link>
+          <p id="cookie-consent-desc" className="text-xs leading-snug">
+            <b id="cookie-consent-title" className="font-bold">We value your privacy.</b>{' '}
+            This site sets no advertising cookies.{' '}
+            <Link href="/cookies" className="font-semibold underline">Cookie policy</Link>.
           </p>
-          <details className="text-[11px] text-ink-soft">
+          <details className="mt-1 text-xs">
             <summary className="inline-flex min-h-7 cursor-pointer items-center font-semibold">
               What we collect
             </summary>
             <p className="pb-0.5 leading-relaxed">
-              When you open a bonus page we record the network address your device connects from and look
-              up which country it is in — we do this for every visit, to understand where our visitors are
-              and to detect fraud, and you can object or ask us to delete it. Operators you visit through
-              our links set their own cookies.
+              Only what the site needs to work, plus the address you type into a form and the
+              address your request came from, which is kept to stop abuse. No tracking across
+              other websites, and no analytics.
             </p>
           </details>
         </div>
+
         <div className="mt-2 flex shrink-0 gap-2 sm:mt-0">
           <button
             type="button"
             onClick={() => recordConsent('necessary')}
-            className="btn-ln min-h-8 px-2.5 py-1 text-[11px]"
+            className="min-h-8 rounded-full border-2 border-[var(--color-ink)] bg-white px-3 py-1 text-xs font-semibold"
           >
-            Reject Non-Essential
+            Necessary only
           </button>
           <button
             type="button"
             onClick={() => recordConsent('all')}
-            className="btn-or min-h-8 px-2.5 py-1 text-[11px]"
+            className="min-h-8 rounded-full bg-[var(--color-red)] px-3 py-1 text-xs font-semibold text-white"
           >
-            Accept All
+            Accept
           </button>
         </div>
       </div>
